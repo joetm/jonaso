@@ -71,31 +71,27 @@ export default function Home() {
                   Macedonia, the United States, and Finland.
               </p>
 
-              <div>
-                <h3 style={{textAlign:'left'}}>
-                  Selected Publications
-                </h3>
-                <ul className="selected-pubs">
-                  {selectedPublications.map(p => (
-                    <li key={p.key} dangerouslySetInnerHTML={{__html: p.__html}}></li>
-                  ))}
-                </ul>
-                <p>
-                  <Icon name="arrow right" />
-                  <a href="/publications/">All publications</a>
-                </p>
-              </div>
+              <h3 style={{textAlign:'left'}}>
+                Selected Publications
+              </h3>
+              <ul className="selected-pubs">
+                {selectedPublications.map(p => (
+                  <li key={p.key} dangerouslySetInnerHTML={{__html: p.__html}}></li>
+                ))}
+              </ul>
+              <p>
+                <Icon name="arrow right" />
+                <a href="/publications/">All publications</a>
+              </p>
 
-              <div>
-                <h3 style={{textAlign:'left'}}>
-                  News
-                </h3>
-                <ul>
-                  {news.map((item, i) => (
-                    <li key={i} style={{paddingBottom:'.5rem'}} dangerouslySetInnerHTML={{__html: item.html}}></li>
-                  ))}
-                </ul>
-              </div>
+              <h3 style={{textAlign:'left'}}>
+                News
+              </h3>
+              <ul>
+                {news.map((item, i) => (
+                  <li key={i} style={{paddingBottom:'.5rem'}} dangerouslySetInnerHTML={{__html: item.html}}></li>
+                ))}
+              </ul>
 
             </div>
           </div>
