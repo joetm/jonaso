@@ -37,6 +37,8 @@ ICONS = {
     'window close': ('solid', 'f410'),
     'close': ('solid', 'f00d'),
     'google scholar square': ('academicons', 'e9f9'),
+    'copy outline': ('outline', 'f0c5'),
+    'check': ('solid', 'f00c'),
 }
 
 # all four fonts: units-per-em 512, ascent 448 (glyph y axis points up)

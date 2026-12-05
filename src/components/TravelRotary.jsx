@@ -1,5 +1,7 @@
 "use client"
 
+import 'semantic-ui-css/components/list.min.css'
+
 import React from "react"
 
 

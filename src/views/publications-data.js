@@ -1,17 +1,59 @@
 // Build-time shaping of the publication data (was fetched + processed
 // client-side in the old Gatsby page).
 import { references as refsRaw, referencesType as refDetailRaw, referencesDetail as bibEntries } from "../data/build-data"
+import { bibEntries as bibtexEntries } from "../data/bibtex.js"
 import citationsRaw from "../../scripts/stat_aggregator/publications-citations.json"
 import selectedKeys from "../data/selected-publications.json"
 import { iconSvg } from "../components/Icon.jsx"
 
 // bibtex2html renders a bib `note` as its own line ("\nHonorable mention.\n").
-// Prefix award notes with a trophy icon (inline SVG, see components/Icon.jsx).
+// Award notes become a highlighted badge: trophy + award name in title case
+// ("Honorable mention" -> "🏆 Honorable Mention").
 const AWARD_RE = /\n((?:Honou?rable mention|Best [^\n]*?(?:paper|award))[^\n]*?)\.?(?=\n)/gi
-const TROPHY = iconSvg('trophy', 'yellow')
+const titleCase = s => s.replace(/\b([a-z])/g, c => c.toUpperCase())
 function markAwards(html) {
-  return html.replace(AWARD_RE, `\n<span class="pub-award">${TROPHY}$1</span>.`)
+  return html.replace(AWARD_RE, (_, award) =>
+    `\n<span class="pub-award"><span aria-hidden="true">🏆</span> ${titleCase(award)}</span>`)
 }
+
+const COPY = iconSvg('copy outline', 'fitted')
+const CHECK = iconSvg('check', 'fitted')
+const escapeAttr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+// The [ bib | DOI | ... ] links that bibtex2html writes, reworked:
+// - "bib" points to the paper's own BibTeX file (/bib/<key>.bib) instead of
+//   an anchor in the all-publications HTML, followed by a copy button
+//   (wired up by src/scripts/bib-copy.ts);
+// - the "DOI" link becomes a DOI badge after the list.
+function reworkLinks(html) {
+  const m = html.match(/<a href="publications_bib\.html#([^"]+)">bib<\/a>/)
+  if (!m) return html
+  const entry = bibtexEntries.get(m[1])
+  if (!entry) throw new Error(`publications.bib: no entry with key "${m[1]}" for /bib/ link`)
+
+  html = html.replace(m[0],
+    `<a href="${entry.href}" title="BibTeX entry">bib</a>` +
+    `\u00a0<button type="button" class="bib-copy" data-bib="${entry.href}" title="Copy BibTeX" aria-label="Copy BibTeX">` +
+    `<span class="bib-copy-idle">${COPY}</span><span class="bib-copy-done" hidden>${CHECK}</span></button>`)
+
+  // the DOI link, with its separator, out of the list
+  const doiLink = /<a href="https:\/\/doi\.org\/([^"]+)">DOI<\/a>/
+  const d = html.match(doiLink)
+  const doi = entry.doi || (d && d[1])
+  if (d) {
+    html = html.replace(new RegExp(doiLink.source + '\u00a0\\| \n'), '')  // not last
+               .replace(new RegExp('\u00a0\\| \n' + doiLink.source), '') // last
+  }
+  if (doi) {
+    const badge = `<a class="doi-badge" href="https://doi.org/${escapeAttr(doi)}" title="DOI: ${escapeAttr(doi)}">` +
+      `<span class="doi-label">DOI</span><span class="doi-value">${doi.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></a>`
+    html = html.replace(/\u00a0\](\s*)$/, `\u00a0]$1 ${badge}`)
+  }
+  return html
+}
+
+// Everything an entry from bibtex2html goes through before display.
+const decorate = html => reworkLinks(markAwards(html))
 
 // Shared display tweaks for a formatted entry: bold own name, en dash.
 export function emphasize(html) {
@@ -33,7 +75,7 @@ function categorizeListPerYear(pubList) {
     const annotatedList = pubList.map(text => {
         const yRegex = /20\d\d/
         const found = text.match(yRegex) || ['forthcoming']
-        return {__html: markAwards(text.replace('publications_bib.html', '/static/publications_bib.html')), year: found[0] || 'forthcoming'}
+        return {__html: decorate(text), year: found[0] || 'forthcoming'}
     })
     const categorizedList = {}
     annotatedList.forEach(obj => {
@@ -49,7 +91,7 @@ export const referencesDetail = (() => {
   // replace link to bib
   for (const key of Object.keys(refDetail)) {
     refDetail[key] = refDetail[key].map(obj => {
-      obj.title = markAwards(obj.title.replace('publications_bib.html', '/static/publications_bib.html'))
+      obj.title = decorate(obj.title)
       return obj
     })
   }
@@ -82,7 +124,7 @@ function citedEntry(c) {
   const citedBy = `<strong>Cited by ${count}.</strong>`
   let html
   if (raw) {
-    html = markAwards(raw.replace('publications_bib.html', '/static/publications_bib.html'))
+    html = decorate(raw)
     // before the [ bib | DOI | ... ] links
     const links = html.lastIndexOf('\n[\u00a0')
     html = links === -1 ? `${html} ${citedBy}` : `${html.slice(0, links)}\n${citedBy}${html.slice(links)}`
@@ -134,5 +176,5 @@ export const graphdata = (() => {
 export const selectedPublications = selectedKeys.map(key => {
   const raw = refsRaw.find(r => r.includes(`publications_bib.html#${key}"`))
   if (!raw) throw new Error(`selected-publications.json: no publication with bib key "${key}"`)
-  return {key, __html: emphasize(markAwards(raw.replace('publications_bib.html', '/static/publications_bib.html')))}
+  return {key, __html: emphasize(decorate(raw))}
 })

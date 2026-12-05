@@ -1,3 +1,5 @@
+import 'semantic-ui-css/components/list.min.css'
+
 import React from "react"
 import HIndexGraph from "./h-index-graph"
 

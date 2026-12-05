@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config'
 import react from '@astrojs/react'
+import sitemap from '@astrojs/sitemap'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,6 +50,22 @@ function servePublicInDev() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Strip Lato from font stacks. Semantic UI's CSS asks for Lato first but the
+// site never loads it, so it only showed for visitors who happen to have it
+// installed locally; everyone else got Helvetica Neue/Arial. Now everyone
+// gets the same fallback stack. (src/css/site.modded.min.css and
+// src/overrides.css were edited directly; this covers node_modules.)
+// ---------------------------------------------------------------------------
+const stripLato = {
+  postcssPlugin: 'strip-lato',
+  Declaration: {
+    'font-family': (decl) => {
+      decl.value = decl.value.replace(/(^|,)\s*Lato\s*(?=,)/g, '$1').replace(/^,\s*/, '')
+    },
+  },
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://www.jonaso.de',
@@ -57,8 +74,25 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
-  integrations: [react(), servePublicInDev()],
+  integrations: [
+    react(),
+    // sitemap-index.xml + sitemap-0.xml, linked from static/robots.txt.
+    // 404 is left out automatically; /research/ is an alias whose canonical
+    // is /research/interests/; /jufo/ and /art/redteam/ are unlisted pages.
+    sitemap({
+      filter: (page) => !/^\/(research|jufo|art\/redteam)\/$/.test(new URL(page).pathname),
+      // hand-written pages served from ./static, outside src/pages
+      customPages: [
+        'https://www.jonaso.de/research/ontology/',
+        'https://www.jonaso.de/kettlebells/',
+      ],
+    }),
+    servePublicInDev(),
+  ],
   vite: {
+    css: {
+      postcss: { plugins: [stripLato] },
+    },
     server: {
       watch: {
         // The repo carries ~125k data/output files (reading_list alone has

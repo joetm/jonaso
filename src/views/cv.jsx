@@ -1,5 +1,6 @@
 import 'semantic-ui-css/components/grid.min.css'
 import 'semantic-ui-css/components/item.min.css'
+import 'semantic-ui-css/components/list.min.css'
 
 import React from "react"
 import Icon from "../components/Icon.jsx"

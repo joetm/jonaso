@@ -1,5 +1,6 @@
 import 'semantic-ui-css/components/grid.min.css'
 import 'semantic-ui-css/components/item.min.css'
+import 'semantic-ui-css/components/image.min.css'
 
 import React from "react"
 import { spacer } from "../../common.js"
@@ -12,9 +13,8 @@ const CustomImage = ({image}) => (
   <img className="ui fluid image"
     style={{
       padding:'0 0 20px 0',
-      maxHeight: '410px',
-      width: 'auto',
-      margin: 'auto auto',
+      width: '100%',
+      height: 'auto',
     }}
     src={image.src}
     title={image.title}

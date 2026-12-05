@@ -18,7 +18,8 @@ const { yMax, yTicks } = countTicks(Math.max(...years.map(y => y.num)))
 const xTicks = years.map((y, i) => ({ pos: i + 0.5, label: y.year }))
 ---
 
-<Layout title="Publications // jonaso.de">
+<Layout title="Publications – Jonas Oppenlaender"
+  description="Publications by Jonas Oppenlaender on creative generative AI, prompt engineering, text-to-image generation, crowdsourcing, and meta-research in HCI, with BibTeX, DOIs, and PDFs.">
   <div class="ui container">
     <BarChart
       id="pub-chart"
@@ -36,10 +37,11 @@ const xTicks = years.map((y, i) => ({ pos: i + 0.5, label: y.year }))
   svg.icon.pub-icon { font-size: 1.5em; vertical-align: middle; }
   @media (min-width: 768px) { svg.icon.pub-icon { font-size: 4em; } }
   @media (min-width: 990px) { svg.icon.pub-icon { font-size: 2em; } }
-  .pub-award { font-weight: bold; white-space: nowrap; }
 </style>
 
 <script>
+  import '../scripts/bib-copy.ts'
+
   // Three prerendered list views (year/type/citations) and the year filter.
   // Clicking a bar shows only that year; clicking it again shows all years.
   const SECTIONS = ['year', 'type', 'cits']

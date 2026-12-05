@@ -10,7 +10,34 @@ import Home from '../views/index.jsx'
   <Home />
 </Layout>
 
+<style is:global>
+  /* Two-column homepage layout (was Semantic's "divided mobile vertically
+     reversed two column grid": 10/16 + 6/16 on computer, 9/16 + 7/16 on
+     tablet, stacked with the side column first on mobile). */
+  .home-grid { display: flex; margin: -1rem; }
+  .home-grid > div { padding: 1rem; }
+  .home-main { width: 62.5%; }
+  .home-side { width: 37.5%; box-shadow: -1px 0 0 0 var(--border, rgba(34, 36, 38, 0.15)); }
+  @media only screen and (min-width: 768px) and (max-width: 991px) {
+    .home-main { width: 56.25%; }
+    .home-side { width: 43.75%; }
+  }
+  @media only screen and (max-width: 767px) {
+    .home-grid { flex-direction: column-reverse; }
+    .home-main, .home-side { width: auto; box-shadow: none; }
+  }
+  .home-divider {
+    height: 0;
+    margin: 1rem 0;
+    border: 0;
+    border-top: 1px solid var(--border, rgba(34, 36, 38, 0.15));
+  }
+</style>
+
 <script>
+  // copy-BibTeX buttons in the selected publications
+  import '../scripts/bib-copy.ts'
+
   // pronunciation audio for the button in views/index.jsx (vanilla, no island):
   // shows the "volume up" icon while playing
   const btn = document.getElementById('pronounce')

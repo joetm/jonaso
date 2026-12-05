@@ -6,10 +6,10 @@ import '../styles/global.css'
 import Bare from './Bare.astro'
 import Nav from '../components/Nav.astro'
 
-const { title = 'jonaso.de', description = '', canonical, style = '' } = Astro.props
+const { title = 'Jonas Oppenlaender', description, canonical, image, style = '' } = Astro.props
 ---
 
-<Bare title={title} description={description} canonical={canonical}>
+<Bare title={title} description={description} canonical={canonical} image={image}>
   <slot name="head" slot="head" />
   <div class="site-wrapper" style={style}>
     <Nav currentPath={Astro.url.pathname} />

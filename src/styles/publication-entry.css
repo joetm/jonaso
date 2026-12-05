@@ -1,0 +1,71 @@
+/* Publication entry extras (see reworkLinks/markAwards in
+   src/views/publications-data.js), used by the publications page and the
+   homepage's selected publications. */
+
+/* award: "🏆 Honorable Mention" */
+.pub-award {
+  display: inline-block;
+  padding: 0 0.5em;
+  line-height: 1.4;
+  border: 1px solid #e8c95a;
+  border-radius: 1em;
+  background: #fff6d5;
+  color: #6b4e00;
+  font-weight: bold;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+/* DOI badge: [DOI|10.1145/...] */
+a.doi-badge {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: baseline;
+  border: 1px solid var(--doi-border, #c5d6e8);
+  border-radius: 0.25em;
+  overflow: hidden;
+  font-size: 0.8em;
+  line-height: 1.5;
+  text-decoration: none;
+}
+a.doi-badge .doi-label {
+  padding: 0 0.45em;
+  background: var(--doi-label-bg, #555);
+  color: #fff;
+  font-weight: bold;
+}
+a.doi-badge .doi-value {
+  padding: 0 0.45em;
+  background: var(--doi-value-bg, #eef4fa);
+  color: var(--link, #1e70bf);
+  overflow-wrap: anywhere;
+}
+a.doi-badge:hover .doi-value { text-decoration: underline; }
+
+/* copy-BibTeX button, styled like the links around it */
+button.bib-copy {
+  padding: 0 0.1em;
+  border: 0;
+  background: none;
+  color: var(--link, #4183c4);
+  font: inherit;
+  line-height: 1;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+button.bib-copy:hover { color: var(--link-hover, #1e70bf); }
+button.bib-copy:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; border-radius: 2px; }
+button.bib-copy .bib-copy-done { color: #21ba45; }
+
+@media screen and (prefers-color-scheme: dark) {
+  :root .pub-award {
+    border-color: #8a6d1c;
+    background: #3a3014;
+    color: #f5d77a;
+  }
+  :root {
+    --doi-border: rgba(255, 255, 255, 0.2);
+    --doi-label-bg: #4a4d52;
+    --doi-value-bg: #23303d;
+  }
+}

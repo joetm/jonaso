@@ -6,7 +6,7 @@ export const modifiedTs = readlist.modified
 export const unrecognized_overall = readlist.unrecognized_overall
 export const unrecognized_overall_percent = readlist.unrecognized_overall_percent * 100
 
-// day-aggregated data for the PubGraph island (was augmentDate + aggregateByDay)
+// day-aggregated data for the reading chart (was augmentDate + aggregateByDay)
 export const graphDocs = (() => {
   const agg = {}
   for (const doc of documents) {

@@ -1,5 +1,7 @@
-import 'semantic-ui-css/components/grid.min.css'
 // import "../css/accordion.css"
+import '../styles/publication-entry.css'
+// Layout styles live in src/pages/index.astro (was Semantic UI's 54 KB grid
+// module and its divider module, for one two-column layout and one rule).
 
 import React from "react"
 import Icon from "../components/Icon.jsx"
@@ -14,12 +16,9 @@ import { selectedPublications } from "./publications-data"
 export default function Home() {
   return (
       <div className="ui container">
-        <div className="ui divided mobile vertically reversed two column grid">
+        <div className="home-grid">
 
-          <div className="ten wide computer
-              nine wide tablet
-              sixteen wide mobile
-              column">
+          <div className="home-main">
 
             <div className="row">
 
@@ -96,10 +95,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="six wide computer
-              seven wide tablet
-              sixteen wide mobile
-              column">
+          <div className="home-side">
             <div className="row">
 
               <p style={{marginTop:'2rem', textAlign:'center'}}>
@@ -130,7 +126,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="ui divider"></div>
+        <hr className="home-divider" />
           <a href="https://github.com/joetm" target="_blank" rel="noopener noreferrer" title="Jonas Oppenlaender on GitHub">
               <Icon name="github square" className="grey big link" label="Jonas Oppenlaender on GitHub" />
           </a>

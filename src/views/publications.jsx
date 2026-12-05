@@ -1,6 +1,7 @@
 import 'semantic-ui-css/components/button.min.css'
 import 'semantic-ui-css/components/grid.min.css'
 import 'semantic-ui-css/components/item.min.css'
+import '../styles/publication-entry.css'
 
 import React from "react"
 import { noMarginGrid } from "../common"

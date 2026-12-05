@@ -4,13 +4,32 @@
 //
 // canonical: computed from the page path by default. Pass a path or URL to
 // point at another page (e.g. an alias), or `false` to omit it (404).
-const { title = 'jonaso.de', description = '', canonical } = Astro.props
+//
+// description: used for <meta name="description"> and the social preview
+// (Open Graph / Twitter card). Pages without one get the site default.
+// image: social preview image, a site path; default is the 1200x630 card
+// made by scripts/make-og-image.py.
+const DEFAULT_DESCRIPTION =
+  'Jonas Oppenlaender is an AI & creativity researcher and Docent (Adjunct ' +
+  'Professor) in Creative Generative AI at the University of Oulu, Finland, ' +
+  'working on the creativity of large language models, AI agents, and ' +
+  'text-to-image generation.'
+const DEFAULT_IMAGE = { src: '/img/og-image.jpg', width: 1200, height: 630,
+  alt: 'Jonas Oppenlaender, AI & Creativity Researcher, University of Oulu' }
+
+const {
+  title = 'Jonas Oppenlaender',
+  description = DEFAULT_DESCRIPTION,
+  canonical,
+  image = DEFAULT_IMAGE,
+} = Astro.props
 
 const canonicalHref = canonical === false
   ? null
   : new URL(canonical ?? Astro.url.pathname, Astro.site).href
       // format: 'directory' -> every page lives at a trailing-slash URL
       .replace(/([^/])$/, '$1/')
+const imageHref = new URL(image.src, Astro.site).href
 ---
 
 <html lang="en">
@@ -18,11 +37,29 @@ const canonicalHref = canonical === false
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    {description && <meta name="description" content={description} />}
+    <meta name="description" content={description} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {canonicalHref && <link rel="canonical" href={canonicalHref} />}
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Jonas Oppenlaender" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonicalHref && <meta property="og:url" content={canonicalHref} />}
+    <meta property="og:image" content={imageHref} />
+    {image.width && <meta property="og:image:width" content={String(image.width)} />}
+    {image.height && <meta property="og:image:height" content={String(image.height)} />}
+    <meta property="og:image:alt" content={image.alt} />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageHref} />
+    <meta name="twitter:image:alt" content={image.alt} />
+
     <slot name="head" />
   </head>
   <body>

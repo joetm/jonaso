@@ -1,3 +1,5 @@
+import 'semantic-ui-css/components/menu.min.css'
+
 import React from "react"
 
 // Static port: the menu items are plain links now (was gatsby navigate()).
