@@ -37,6 +37,12 @@ const xTicks = years.map((y, i) => ({ pos: i + 0.5, label: y.year }))
   svg.icon.pub-icon { font-size: 1.5em; vertical-align: middle; }
   @media (min-width: 768px) { svg.icon.pub-icon { font-size: 4em; } }
   @media (min-width: 990px) { svg.icon.pub-icon { font-size: 2em; } }
+  /* paper thumbnails: one 133:84 box each, cropped to fill */
+  img.pub-thumb {
+    display: block; width: 100%; height: auto;
+    aspect-ratio: 133 / 84; object-fit: cover;
+    border: 1px solid #e0e0e0; border-radius: 3px; background: #fff;
+  }
 </style>
 
 <script>

@@ -7,6 +7,11 @@ import React from "react"
 import { noMarginGrid } from "../common"
 import Icon from "../components/Icon.jsx"
 import { references, referencesDetail, citations, citationGroups, emphasize } from "./publications-data"
+import { bibEntries } from "../data/bibtex.js"
+
+// Each entry shows its paper thumbnail (static/img/thumbs/, made by
+// scripts/pre-build/extract_thumbs.py) in place of the pub-icon. Entries are matched by the /bib/<slug>.bib link in their
+// HTML -> bibkey -> manifest record. Falls back to the icon without a match.
 
 // All three list views are prerendered; a small vanilla script in
 // publications.astro toggles them (was useState + client-side fetches).
@@ -26,6 +31,30 @@ const styles = {
 const PubIcon = ({icostr}) => (
   <Icon name={icostr} className="grey pub-icon" />
 )
+
+// The manifest is optional: until extract_thumbs.py has written it, the glob
+// matches nothing and every entry falls back to its icon (no build error).
+const manifestGlob = import.meta.glob("../../static/img/thumbs/manifest.json", { eager: true, import: "default" })
+const thumbManifest = Object.values(manifestGlob)[0] || []
+const thumbById = new Map(thumbManifest.map(t => [t.id, t]))
+const keyBySlug = new Map([...bibEntries.values()].map(e => [e.slug, e.key]))
+
+function thumbFor(html) {
+  const m = html.match(/href="\/bib\/([^"]+)\.bib"/)
+  const key = m && keyBySlug.get(m[1])
+  return key ? thumbById.get(key) : null
+}
+
+const PubThumb = ({html, icostr}) => {
+  const t = thumbFor(html)
+  if (!t) return <PubIcon icostr={icostr} />
+  // every thumbnail is shown at 133:84, cropped to fill (object-fit: cover,
+  // see pub2.astro); width/height reserve that box so nothing shifts on load
+  return (
+    <img className="pub-thumb" src={`/img/thumbs/${t.file}`} width="266" height="168"
+      loading="lazy" decoding="async" alt="" />
+  )
+}
 
 
 export default function Publications() {
@@ -103,7 +132,7 @@ export default function Publications() {
                             return (
                               <div className="row" key={index}>
                                 <div className="two wide column">
-                                  <PubIcon icostr={icostr} />
+                                  <PubThumb html={title} icostr={icostr} />
                                 </div>
                                 <div className="fourteen wide column">
                                   <div className="item">
@@ -138,7 +167,7 @@ export default function Publications() {
                             return (
                               <div className="row" key={index}>
                                 <div className="two wide column">
-                                  <PubIcon icostr={icostr} />
+                                  <PubThumb html={html} icostr={icostr} />
                                 </div>
                                 <div className="fourteen wide column">
                                   <div className="item">
@@ -172,7 +201,7 @@ export default function Publications() {
                             return (
                               <div className="row" key={index}>
                                 <div className="two wide column">
-                                  <PubIcon icostr={icostr} />
+                                  <PubThumb html={html} icostr={icostr} />
                                 </div>
                                 <div className="fourteen wide column">
                                   <div className="item">
