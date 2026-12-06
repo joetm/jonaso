@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract a thumbnail (ideally Figure 1) for each paper in a .bib.
 
-STATUS: tested 2026-12-05, NOT yet wired into the Makefile/build.
+Run by `make thumbnails`, part of `make pre-build`.
 
 Per entry: find a PDF (static/ local copy -> arXiv -> bib `pdf` URL ->
 Semantic Scholar arXiv id / open-access PDF), then pick an image
@@ -9,9 +9,9 @@ Semantic Scholar arXiv id / open-access PDF), then pick an image
 placeholder card). Writes <bibkey>.webp|svg, manifest.json and an
 index.html contact sheet directly into --out (no subfolders).
 
-Entries whose <bibkey>.webp already exists in --out are skipped (no PDF is
-fetched); delete the .webp to regenerate it. Placeholder .svg cards are
-retried on every run, so papers that later get an open PDF are picked up.
+Entries that already have a thumbnail in --out (<bibkey>.webp, or the
+<bibkey>.svg placeholder card) are skipped and no PDF is fetched. To
+regenerate one, delete its file; only entries without a file are processed.
 
 Each PDF is downloaded (or, if local, copied) into --out under a fresh,
 visible temporary name (<bibkey>.XXXX.thumbtmp.pdf), used for extraction,
@@ -326,14 +326,18 @@ def main():
     for e in entries:
         key = re.sub(r"[^A-Za-z0-9._-]", "_", e["ID"])
         title, year = clean(e.get("title")), clean(e.get("year"))
-        webp = os.path.join(a.out, key + ".webp")
-        if os.path.exists(webp):
+        existing = next((f for f in (key + ".webp", key + ".svg")
+                         if os.path.exists(os.path.join(a.out, f))), None)
+        if existing:
             rec = prev.get(e["ID"])
-            if not rec or rec.get("file") != key + ".webp":
-                with Image.open(webp) as im:
-                    rec = {"method": "existing", "file": key + ".webp", "size": list(im.size)}
+            if not rec or rec.get("file") != existing:
+                if existing.endswith(".svg"):
+                    rec = {"method": "placeholder", "file": existing}
+                else:
+                    with Image.open(os.path.join(a.out, existing)) as im:
+                        rec = {"method": "existing", "file": existing, "size": list(im.size)}
             rec.update(id=e["ID"], title=title, year=year)
-            print(f"{'skip':14} {e['ID'][:40]:40} {key}.webp exists", flush=True)
+            print(f"{'skip':14} {e['ID'][:40]:40} {existing} exists", flush=True)
             manifest.append(rec)
             skipped += 1
             continue
@@ -366,9 +370,6 @@ def main():
         if img is not None:
             rec["file"] = f"{key}.webp"
             rec["size"] = save(img, os.path.join(a.out, rec["file"]))
-            stale_svg = os.path.join(a.out, f"{key}.svg")
-            if os.path.exists(stale_svg):
-                os.remove(stale_svg)  # our own old placeholder card, now superseded
         else:
             rec["method"] = "placeholder"
             rec["file"] = f"{key}.svg"

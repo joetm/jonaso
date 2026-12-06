@@ -13,6 +13,7 @@ default:
 	##   make pre-build		fetch cv + stats, generate data into ./static
 	##   make post-build	cv pdfs into ./public, restore mtimes for s3
 	##   make publications-data	regenerate the publication data from the .bib
+	##   make thumbnails	paper thumbnails for new bib entries (delete one to redo it)
 	##   make publish  		upload ./public to s3
 	##   make push   		commit + push to github
 	##
@@ -47,6 +48,17 @@ publications-data:
 	mv ./publications_bib.html ./static/static/
 	make docentship
 
+thumbnails:
+	# paper thumbnails into ./static/img/thumbs, shown on /publications.
+	# Only entries without a <bibkey>.webp/.svg are processed, so a build only
+	# fetches PDFs for new papers; local PDFs come from ./static/papers.
+	# -P -E, not -I: -I hides the user-site bibtexparser.
+	python3 -P -E scripts/pre-build/extract_thumbs.py \
+		--bib src/bibliography/publications.bib --static static --out static/img/thumbs
+	# a temp PDF left by a killed run would be published with ./static: stop
+	if ls static/img/thumbs/*.thumbtmp.pdf >/dev/null 2>&1; then \
+		echo "ERROR: remove the leftover static/img/thumbs/*.thumbtmp.pdf first" >&2; exit 1; fi
+
 pre-build:
 	# academic-cv folder exists?
 	# [ -d "academic-cv" ] && rm -rf academic-cv
@@ -55,6 +67,7 @@ pre-build:
 	make replace-cv
 
 	make publications-data
+	make thumbnails
 
 	make build-cv
 
