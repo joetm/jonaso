@@ -6,9 +6,19 @@ STATUS: tested 2026-12-05, NOT yet wired into the Makefile/build.
 Per entry: find a PDF (static/ local copy -> arXiv -> bib `pdf` URL ->
 Semantic Scholar arXiv id / open-access PDF), then pick an image
 (Figure 1 crop -> largest embedded image -> top of page 1 -> SVG
-placeholder card). Writes thumbs/<bibkey>.webp|svg, manifest.json and an
-index.html contact sheet into --out. Downloaded PDFs are cached in
-<out>/pdfs/, so reruns only fetch new papers.
+placeholder card). Writes <bibkey>.webp|svg, manifest.json and an
+index.html contact sheet directly into --out (no subfolders).
+
+Entries whose <bibkey>.webp already exists in --out are skipped (no PDF is
+fetched); delete the .webp to regenerate it. Placeholder .svg cards are
+retried on every run, so papers that later get an open PDF are picked up.
+
+Each PDF is downloaded (or, if local, copied) into --out under a fresh,
+visible temporary name (<bibkey>.XXXX.thumbtmp.pdf), used for extraction,
+then deleted. If a run is killed hard, such a file can be left behind; the
+next run lists any leftovers but does not delete them. Only those temporary
+copies are ever deleted; PDFs already on disk are never touched. Nothing is
+cached, so every run fetches all PDFs again.
 
 Usage (outside the repo, e.g. a temp dir):
   python3 -P -E scripts/pre-build/extract_thumbs.py \\
@@ -16,7 +26,7 @@ Usage (outside the repo, e.g. a temp dir):
 
 Needs: bibtexparser, PyMuPDF (fitz), Pillow.
 """
-import argparse, html, io, json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
+import argparse, html, io, json, os, re, shutil, sys, tempfile, time, urllib.parse, urllib.request, urllib.error
 import bibtexparser
 import fitz  # PyMuPDF
 from PIL import Image, ImageChops
@@ -56,12 +66,27 @@ def s2(url):
             raise
 
 
-def get_pdf(e, static_dir, pdf_dir):
-    """Return (path, source) or (None, reasons)."""
+TMP_SUFFIX = ".thumbtmp.pdf"
+
+
+def temp_pdf(out_dir, key, write):
+    """Create a new, uniquely named PDF file in out_dir, fill it via write(f)
+    and return its path. The file is always one we just created, so deleting
+    it later can never remove a PDF that was already on disk."""
+    fd, path = tempfile.mkstemp(prefix=f"{key}.", suffix=TMP_SUFFIX, dir=out_dir)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            write(f)
+    except BaseException:
+        os.remove(path)
+        raise
+    return path
+
+
+def get_pdf(e, static_dir, out_dir):
+    """Return (temp_path, source) or (None, reasons). The caller must delete
+    temp_path when done; it is always a fresh copy inside out_dir."""
     key = re.sub(r"[^A-Za-z0-9._-]", "_", e["ID"])
-    cached = os.path.join(pdf_dir, key + ".pdf")
-    if os.path.exists(cached):
-        return cached, open(cached + ".src").read() if os.path.exists(cached + ".src") else "cache"
     tries = []
     eprint = clean(e.get("eprint"))
     if not eprint:
@@ -83,7 +108,9 @@ def get_pdf(e, static_dir, pdf_dir):
         cands.append(os.path.join(static_dir, m.group(1)))
     for p in cands:
         if os.path.exists(p):
-            return p, "local:" + os.path.relpath(p, static_dir)
+            with open(p, "rb") as src_f:
+                tmp = temp_pdf(out_dir, key, lambda f: shutil.copyfileobj(src_f, f))
+            return tmp, "local:" + os.path.relpath(p, static_dir)
     # 2. arxiv, 3. bib pdf url, 4. semantic scholar (arXiv id or open-access pdf)
     steps = []
     if eprint:
@@ -123,11 +150,7 @@ def get_pdf(e, static_dir, pdf_dir):
             if not data.startswith(b"%PDF"):
                 tries.append(f"{src}: not a pdf ({url})")
                 continue
-            with open(cached, "wb") as f:
-                f.write(data)
-            with open(cached + ".src", "w") as f:
-                f.write(f"{src}:{url}")
-            return cached, f"{src}:{url}"
+            return temp_pdf(out_dir, key, lambda f: f.write(data)), f"{src}:{url}"
         except Exception as ex:  # noqa
             tries.append(f"{src}: {type(ex).__name__} {getattr(ex, 'code', '')} ({url})")
     return None, tries
@@ -284,20 +307,43 @@ def main():
     ap.add_argument("--static", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    pdf_dir, th_dir = os.path.join(a.out, "pdfs"), os.path.join(a.out, "thumbs")
-    os.makedirs(pdf_dir, exist_ok=True); os.makedirs(th_dir, exist_ok=True)
+    os.makedirs(a.out, exist_ok=True)
+    leftovers = sorted(f for f in os.listdir(a.out) if f.endswith(TMP_SUFFIX))
+    if leftovers:
+        print(f"WARNING: {len(leftovers)} temporary PDF(s) left in {a.out} by an earlier "
+              "interrupted run (not deleted, remove them yourself if unwanted):", file=sys.stderr)
+        for f in leftovers:
+            print("  " + f, file=sys.stderr)
     with open(a.bib) as f:
         entries = bibtexparser.load(f).entries
-    manifest = []
+    prev = {}
+    try:
+        with open(os.path.join(a.out, "manifest.json")) as f:
+            prev = {r["id"]: r for r in json.load(f)}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    manifest, skipped = [], 0
     for e in entries:
         key = re.sub(r"[^A-Za-z0-9._-]", "_", e["ID"])
         title, year = clean(e.get("title")), clean(e.get("year"))
+        webp = os.path.join(a.out, key + ".webp")
+        if os.path.exists(webp):
+            rec = prev.get(e["ID"])
+            if not rec or rec.get("file") != key + ".webp":
+                with Image.open(webp) as im:
+                    rec = {"method": "existing", "file": key + ".webp", "size": list(im.size)}
+            rec.update(id=e["ID"], title=title, year=year)
+            print(f"{'skip':14} {e['ID'][:40]:40} {key}.webp exists", flush=True)
+            manifest.append(rec)
+            skipped += 1
+            continue
         venue = clean(e.get("booktitle") or e.get("journal") or e.get("publisher") or e.get("howpublished"))
         rec = {"id": e["ID"], "title": title, "year": year}
-        path, src = get_pdf(e, a.static, pdf_dir)
+        path, src = get_pdf(e, a.static, a.out)
         img = page = None
         if path:
             rec["pdf"] = src
+            doc = None
             try:
                 doc = fitz.open(path)
                 for name, fn in (("figure1", find_figure1), ("largest-image", largest_image), ("page1-top", page1_top)):
@@ -311,14 +357,21 @@ def main():
                         break
             except Exception as ex:
                 rec.setdefault("errors", []).append(f"open: {ex}")
+            finally:
+                if doc is not None:
+                    doc.close()
+                os.remove(path)  # our temp copy only
         else:
             rec["pdf_failures"] = src
         if img is not None:
-            rec["file"] = f"thumbs/{key}.webp"
+            rec["file"] = f"{key}.webp"
             rec["size"] = save(img, os.path.join(a.out, rec["file"]))
+            stale_svg = os.path.join(a.out, f"{key}.svg")
+            if os.path.exists(stale_svg):
+                os.remove(stale_svg)  # our own old placeholder card, now superseded
         else:
             rec["method"] = "placeholder"
-            rec["file"] = f"thumbs/{key}.svg"
+            rec["file"] = f"{key}.svg"
             placeholder_svg(os.path.join(a.out, rec["file"]), title, venue, year)
         print(f"{rec['method']:14} {e['ID'][:40]:40} {rec.get('pdf', '')[:60]}", flush=True)
         manifest.append(rec)
@@ -335,7 +388,7 @@ def main():
 figure{{margin:0;background:#fff;border:1px solid #ddd;padding:8px}}img{{width:100%;aspect-ratio:16/10;object-fit:contain;background:#eee}}
 figcaption{{font-size:12px;margin-top:6px}}.figure1 b{{color:#1a7f37}}.largest-image b{{color:#9a6700}}.page1-top b{{color:#0969da}}.placeholder b{{color:#cf222e}}</style>
 <h1>Thumbnail trial — {len(manifest)} papers</h1><p>{html.escape(json.dumps(counts))}</p><main>{cards}</main>''')
-    print("\nSUMMARY", counts)
+    print("\nSUMMARY", counts, f"(skipped {skipped} existing)")
 
 
 if __name__ == "__main__":
