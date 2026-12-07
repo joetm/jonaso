@@ -18,6 +18,7 @@ function markAwards(html) {
 
 const COPY = iconSvg('copy outline', 'fitted')
 const CHECK = iconSvg('check', 'fitted')
+const PDF = iconSvg('file pdf outline', 'fitted')
 const escapeAttr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 // The [ bib | DOI | ... ] links that bibtex2html writes, reworked:
@@ -52,8 +53,24 @@ function reworkLinks(html) {
   return html
 }
 
+// bibtex2html's ".pdf" links move to the front of the [ ... ] list (before
+// "bib"), and their text becomes "pdf" followed by a PDF icon (inside the
+// link, so the icon is clickable too).
+const SEP = '\u00a0| \n'
+function reworkPdfLinks(html) {
+  const pdfs = []
+  html = html.replace(/\u00a0\| \n<a href="([^"]+)">\.pdf<\/a>/g, (_, href) => {
+    pdfs.push(`<a href="${href}" title="PDF">pdf\u00a0${PDF}</a>`)
+    return ''
+  })
+  if (!pdfs.length) return html
+  const bib = '<a href="publications_bib.html#'
+  if (!html.includes(bib)) throw new Error('publication entry has a .pdf link but no bib link to put it before')
+  return html.replace(bib, () => pdfs.map(a => a + SEP).join('') + bib)
+}
+
 // Everything an entry from bibtex2html goes through before display.
-const decorate = html => reworkLinks(markAwards(html))
+const decorate = html => reworkLinks(reworkPdfLinks(markAwards(html)))
 
 // Shared display tweaks for a formatted entry: bold own name, en dash.
 export function emphasize(html) {
