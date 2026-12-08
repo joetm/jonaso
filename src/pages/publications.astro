@@ -43,6 +43,17 @@ const xTicks = years.map((y, i) => ({ pos: i + 0.5, label: y.year }))
     aspect-ratio: 133 / 84; object-fit: cover;
     border: 1px solid #e0e0e0; border-radius: 3px; background: #fff;
   }
+  /* The 2/16 thumbnail column leaves ~17px for the image on phones once
+     Semantic's 1rem column padding is taken off. Widen it below desktop
+     and tighten the gutter. Semantic's column widths are !important. */
+  @media (max-width: 767px) {
+    .ui.grid > .row > .wide.pub-thumb-col.column { width: 34% !important; padding-right: .5rem; }
+    .ui.grid > .row > .wide.pub-text-col.column { width: 66% !important; padding-left: .5rem; }
+  }
+  @media (min-width: 768px) and (max-width: 989px) {
+    .ui.grid > .row > .wide.pub-thumb-col.column { width: 25% !important; }
+    .ui.grid > .row > .wide.pub-text-col.column { width: 75% !important; }
+  }
 </style>
 
 <script>

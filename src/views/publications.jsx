@@ -131,10 +131,10 @@ export default function Publications() {
                             const icostr = title.indexOf('.pdf') === -1 ? 'file outline' : 'file alternate outline'
                             return (
                               <div className="row" key={index}>
-                                <div className="two wide column">
+                                <div className="two wide column pub-thumb-col">
                                   <PubThumb html={title} icostr={icostr} />
                                 </div>
-                                <div className="fourteen wide column">
+                                <div className="fourteen wide column pub-text-col">
                                   <div className="item">
                                     <div className="content">
                                       <div className="header" dangerouslySetInnerHTML={{__html: title}}></div>
@@ -166,10 +166,10 @@ export default function Publications() {
                             const icostr = html.indexOf('.pdf') === -1 ? 'file outline' : 'file alternate outline'
                             return (
                               <div className="row" key={index}>
-                                <div className="two wide column">
+                                <div className="two wide column pub-thumb-col">
                                   <PubThumb html={html} icostr={icostr} />
                                 </div>
-                                <div className="fourteen wide column">
+                                <div className="fourteen wide column pub-text-col">
                                   <div className="item">
                                     <div className="content">
                                       <div className="header" dangerouslySetInnerHTML={{__html: html}}></div>
@@ -200,10 +200,10 @@ export default function Publications() {
                             const icostr = html.indexOf('.pdf') === -1 ? 'file outline' : 'file alternate outline'
                             return (
                               <div className="row" key={index}>
-                                <div className="two wide column">
+                                <div className="two wide column pub-thumb-col">
                                   <PubThumb html={html} icostr={icostr} />
                                 </div>
-                                <div className="fourteen wide column">
+                                <div className="fourteen wide column pub-text-col">
                                   <div className="item">
                                     <div className="content">
                                       <div className="header" dangerouslySetInnerHTML={{__html: html}}></div>
