@@ -1,14 +1,89 @@
 ---
+// Treemap rendered to static SVG at build time: no JS on this page.
+// (Was a recharts island, ~130 KB gzipped.)
+// Tiles are positioned in percent, so the map fills any width without
+// distorting the labels. Two layouts, one for phones; CSS shows the one that
+// fits.
 import Layout from '../../../layouts/Layout.astro'
-import TreeComponent from '../../../components/islands/InterestsTreemap.jsx'
+import InterestViews from '../../../components/InterestViews.astro'
+import { squarify, COLORS } from '../../../components/charts/treemap.js'
+import { textWidth } from '../../../components/charts/textWidth.js'
 import keywordsRaw from '../../../../reading_list/keywords.json'
 
-// was fetched + filtered client-side
-const keywords = keywordsRaw.filter((kw) => kw.num > 19)
+const HEIGHT = 1250
+const FONT_SIZES = [14, 12, 10] // the largest one that fits the tile
+
+const keywords = keywordsRaw.filter((kw) => kw.num > 19).sort((a, b) => b.num - a.num)
+
+const DARK = ['#223273', '#7564CC', '#8543E0', '#3436C7'] // these get white labels
+
+// Label wrapped at spaces to fit a w x h tile; null if it can't fit (every
+// tile has a tooltip with the name)
+const LINE = 1.2 // em
+function fitLabel(name, w, h) {
+  for (const size of FONT_SIZES) {
+    const fits = text => textWidth(text, size) + 12 < w
+    const lines = []
+    for (const word of name.split(' ')) {
+      const joined = lines.length ? `${lines.at(-1)} ${word}` : word
+      if (lines.length && fits(joined)) lines[lines.length - 1] = joined
+      else lines.push(word)
+    }
+    if (lines.every(fits) && lines.length * LINE * size + 4 < h) return { size, lines }
+  }
+  return null
+}
+
+const pct = (v, total) => `${+(v / total * 100).toFixed(3)}%`
+const layout = (cls, width) => ({
+  cls,
+  tiles: squarify(keywords.map(kw => kw.num), width, HEIGHT).map((t, i) => ({
+    name: keywords[i].name,
+    num: keywords[i].num,
+    color: COLORS[i % COLORS.length],
+    label: fitLabel(keywords[i].name, t.w, t.h),
+    x: pct(t.x, width),
+    y: pct(t.y, HEIGHT),
+    width: pct(t.w, width),
+    height: pct(t.h, HEIGHT),
+  })),
+})
+const maps = [layout('wide', 1000), layout('narrow', 330)]
 ---
 
 <Layout title="Research Interests – Jonas Oppenlaender">
   <div class="ui container">
-    <TreeComponent client:load keywords={keywords} />
+    <h2>
+      Research Interests
+      {' '}
+      <InterestViews current="Tree" />
+    </h2>
+    {maps.map(m => (
+      <svg class={`treemap ${m.cls}`} width="100%" height={HEIGHT}>
+        {m.tiles.map(t => (
+          <svg x={t.x} y={t.y} width={t.width} height={t.height}>
+            <title>{`${t.name}: ${t.num}`}</title>
+            <rect width="100%" height="100%" fill={t.color} />
+            {t.label && (
+              <text y="50%" font-size={t.label.size} fill={DARK.includes(t.color) ? '#fff' : undefined}>
+                {t.label.lines.map((line, i) => (
+                  <tspan x="8" dy={`${+(i ? LINE : 0.35 - (t.label.lines.length - 1) * LINE / 2).toFixed(2)}em`}>{line}</tspan>
+                ))}
+              </text>
+            )}
+          </svg>
+        ))}
+      </svg>
+    ))}
   </div>
 </Layout>
+
+<style>
+  .treemap { display: block; }
+  .treemap rect { stroke: #fff; }
+  .narrow { display: none; }
+  @media (max-width: 600px) {
+    .wide { display: none; }
+    .narrow { display: block; }
+  }
+</style>

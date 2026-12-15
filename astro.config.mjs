@@ -71,16 +71,19 @@ export default defineConfig({
   site: 'https://www.jonaso.de',
   outDir: './public',
   publicDir: './static',
+  // moved pages (a static page that forwards to the new address)
+  redirects: {
+    '/jufo': '/research/jufo/',
+  },
   build: {
     format: 'directory',
   },
   integrations: [
     react(),
     // sitemap-index.xml + sitemap-0.xml, linked from static/robots.txt.
-    // 404 is left out automatically; /research/ is an alias whose canonical
-    // is /research/interests/; /jufo/ and /art/redteam/ are unlisted pages.
+    // 404 is left out automatically; /research/jufo/ and /art/redteam/ are unlisted pages.
     sitemap({
-      filter: (page) => !/^\/(research|jufo|art\/redteam)\/$/.test(new URL(page).pathname),
+      filter: (page) => !/^\/(research\/jufo|art\/redteam)\/$/.test(new URL(page).pathname),
       // hand-written pages served from ./static, outside src/pages
       customPages: [
         'https://www.jonaso.de/research/ontology/',

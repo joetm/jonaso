@@ -1,0 +1,22 @@
+---
+// Switch between the three views of the research interests
+import 'semantic-ui-css/components/button.min.css'
+
+const { current } = Astro.props
+const views = [
+  { label: 'Bar', href: '/research/interests' },
+  { label: 'Cloud', href: '/research/interests/wordcloud' },
+  { label: 'Tree', href: '/research/interests/treemap' },
+]
+---
+
+<div class="ui mini buttons">
+  {views.map((v, i) => (
+    <>
+      {i > 0 && <div class="or"></div>}
+      {v.label === current
+        ? <button class="ui active button" disabled>{v.label}</button>
+        : <a class="ui button" href={v.href}>{v.label}</a>}
+    </>
+  ))}
+</div>

@@ -7,14 +7,28 @@ import Bare from './Bare.astro'
 import Nav from '../components/Nav.astro'
 
 const { title = 'Jonas Oppenlaender', description, canonical, image, style = '' } = Astro.props
+
+// way back from the pages under /research to their overview
+const path = Astro.url.pathname.replace(/\/$/, '')
+const parents = path.startsWith('/research/') ? [{ label: 'Research', href: '/research' }] : []
+if (path.startsWith('/research/interests/')) parents.push({ label: 'Interests', href: '/research/interests' })
 ---
 
 <Bare title={title} description={description} canonical={canonical} image={image}>
   <slot name="head" slot="head" />
   <div class="site-wrapper" style={style}>
     <Nav currentPath={Astro.url.pathname} />
+    {parents.length > 0 && (
+      <nav class="ui container parents" aria-label="Breadcrumb">
+        {parents.map(p => <><a href={p.href}>{p.label}</a> &rsaquo; </>)}
+      </nav>
+    )}
     <slot />
   </div>
   {/* full-width content below the constrained wrapper (art galleries) */}
   <slot name="wide" />
 </Bare>
+
+<style>
+  .parents { margin-bottom: 0.5rem; }
+</style>

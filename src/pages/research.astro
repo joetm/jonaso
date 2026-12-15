@@ -1,28 +1,215 @@
 ---
-// Alias of /research/interests (the old research.jsx just re-rendered it).
-import 'semantic-ui-css/components/button.min.css'
+// Overview of the pages under /research: one card per page with a thumbnail
+// drawn at build time from that page's data (src/views/research/overview-data.js).
+// No JS. The thumbnails have separate light and dark colours, see the styles.
+import '../css/fields.css'
 
 import Layout from '../layouts/Layout.astro'
-import LTInterests from '../components/islands/LTInterests.jsx'
-import Keywords, { CUTOFF } from '../components/islands/Keywords.jsx'
+import projects from '../../static/static/projects.json'
+import ontologyMeta from '../../static/research/ontology/data/meta.json'
+import { nodes as people } from '../views/research/network-data'
+import { influencer } from '../views/research/influences-data'
+import { documents } from '../views/research/reading-data'
+import { network, interests, reading, ontology, influencesMixed } from '../views/research/overview-data'
 
-import timeline from '../../reading_list/topkeyword-timeline.json'
-import keywordsRaw from '../../reading_list/keywords.json'
+const num = n => n.toLocaleString('en-US')
+const authors = influencer.filter(a => a.name !== 'Jonas Oppenlaender')
+// including Misc, which the ontology page leaves out until it is switched on
+const papers = ontologyMeta.totalMatches
+const topics = ontologyMeta.totalFolders
 
-const graphdata = { ...timeline, data: timeline.data.filter((o) => o.t > 1483221600) }
-const keywords = keywordsRaw.filter((kw) => kw.num > CUTOFF)
+const groups = [
+  {
+    title: 'My work',
+    cards: [
+      { id: 'projects', title: 'Projects', href: '/research/projects',
+        text: `${projects.length} research projects, from creative AI agents to crowdsourcing.` },
+      { id: 'network', title: 'Collaboration network', href: '/research/network',
+        text: `${people.length - 1} co-authors and who has published with whom.` },
+    ],
+  },
+  {
+    title: 'What I read',
+    intro: 'These pages are generated from the academic literature in my personal library.',
+    cards: [
+      { id: 'interests', title: 'Interests', href: '/research/interests',
+        text: 'The topics I read about and how they have changed over time.' },
+      { id: 'influences', title: 'Influences', href: '/research/influences',
+        text: `${num(authors.length)} researchers whose work I have read more than once.` },
+      { id: 'ontology', title: 'Research ontology', href: '/research/ontology/',
+        text: `${num(papers)} papers, sorted into ${num(topics)} topics.` },
+      { id: 'reading', title: 'Reading list', href: '/research/reading',
+        text: `The last ${documents.length} papers I have read.` },
+    ],
+  },
+]
 ---
 
-<Layout title="Research Interests – Jonas Oppenlaender" canonical="/research/interests/">
+<Layout title="Research – Jonas Oppenlaender"
+  description="Research by Jonas Oppenlaender: projects, collaborators, research interests, and the literature behind them.">
   <div class="ui container">
-    <div class="ui segment" style="clear: both; border: 0; box-shadow: 0px 0px 0px #ffffff;">
-      <h2 style="float: left; display: inline-block; margin-right: 1rem;">Research Interests</h2>
+    <h1>Research</h1>
+    <p class="intro">
+      I study the creativity and creative applications of Artificial Intelligence in science and work,
+      with an emphasis on prompt and context engineering, text-to-image generation,
+      and meta-research in Human-Computer Interaction.
+    </p>
 
-      <p style="height: 5em; text-align: right;">
-        &rarr; View my <a href="/research/ontology/">research ontology</a>.
-      </p>
-    </div>
-    <LTInterests client:visible graphdata={graphdata} />
-    <Keywords client:visible initial={keywords} />
+    {groups.map(group => (
+      <section>
+        <h2>{group.title}</h2>
+        {group.intro && <p>{group.intro}</p>}
+        <div class="cards">
+          {group.cards.map(card => (
+            <a class="card" href={card.href}>
+              <div class={`thumb ${card.id}`} aria-hidden="true">
+                {card.id === 'projects' && <img src="/img/research-projects.webp" width="1198" height="377" alt="" />}
+                {card.id === 'network' && (
+                  <svg viewBox={network.viewBox}>
+                    <path d={network.links} />
+                    {network.dots.map(d => <circle cx={d.x} cy={d.y} r={d.r} class={d.me ? 'me' : undefined} />)}
+                  </svg>
+                )}
+                {card.id === 'interests' && (
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                    {interests.map(l => <path d={l.d} class={`line-${l.key}`} />)}
+                  </svg>
+                )}
+                {card.id === 'influences' && influencesMixed.map(a => (
+                  <span class={a.area ? `ra ${a.area.replace(' ', '_').replace('/', ' ')}` : undefined}>{a.name}</span>
+                ))}
+                {card.id === 'ontology' && (
+                  <svg viewBox={ontology.viewBox}>
+                    {ontology.circles.map(c => <circle cx={c.x} cy={c.y} r={c.r} />)}
+                    {ontology.circles.filter(c => c.label).map(c => <text x={c.x} y={c.y} dy=".35em">{c.label}</text>)}
+                  </svg>
+                )}
+                {card.id === 'reading' && (
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                    {reading.map(b => <rect x={b.x} y={100 - b.h} width={b.w} height={b.h} />)}
+                  </svg>
+                )}
+              </div>
+              <div class="text">
+                <h3>{card.title}</h3>
+                <p>{card.text}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
   </div>
 </Layout>
+
+<style>
+  h1 { text-align: left; }
+  .intro { max-width: 50rem; }
+  section { margin: 2.5rem 0; }
+  section > h2 { margin-bottom: 0.5rem; text-align: left; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-top: 1rem;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border, rgba(34, 36, 38, 0.15));
+    border-radius: 0.2857rem;
+    color: var(--text, rgba(0, 0, 0, 0.87));
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  @media (max-width: 700px) {
+    .cards { grid-template-columns: minmax(0, 1fr); }
+  }
+  .card:hover,
+  .card:focus-visible {
+    border-color: var(--link, #4183c4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    color: var(--text, rgba(0, 0, 0, 0.87));
+  }
+  .text { padding: 0.9rem 1.1rem 1.1rem; }
+  .text h3 { margin: 0 0 0.25rem; text-align: left; color: var(--link, #4183c4); }
+  .text p { margin: 0; }
+
+  /* thumbnails: light colours here, dark ones in the media query below */
+  .thumb {
+    --line: rgba(0, 0, 0, 0.22);
+    --dot: #767676;
+    --me: #1e70bf;
+    --line-a: #101010;
+    --bar: #4183c4;
+    --circle: #fde68a;
+    --circle-edge: #f5c542;
+    --circle-text: #3b2f0b;
+    --label: #e8e8e8;
+    --label-text: rgba(0, 0, 0, 0.6);
+    height: 11rem;
+    overflow: hidden;
+    background: var(--surface, #fafafa);
+    border-bottom: 1px solid var(--border, rgba(34, 36, 38, 0.15));
+  }
+  .thumb svg { display: block; width: 100%; height: 100%; }
+
+  .projects img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  .network { padding: 0.5rem; }
+  .network path { fill: none; stroke: var(--line); }
+  .network circle { fill: var(--dot); }
+  .network circle.me { fill: var(--me); }
+
+  .interests, .reading { padding: 1rem 1rem 0; }
+  .interests path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  /* as in LTInterests.jsx */
+  .line-a { stroke: var(--line-a); }
+  .line-b { stroke: #009e73; }
+  .line-c { stroke: #56b4e9; }
+  .line-d { stroke: #f0e442; }
+  .line-e, .line-h { stroke: #eb008c; }
+  .line-f { stroke: var(--line-f, #1010ff); }
+  .line-g { stroke: #d55e00; }
+  .reading rect { fill: var(--bar); }
+
+  .influences {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0.4rem;
+    padding: 0.75rem;
+  }
+  .influences span {
+    flex: 1 0 auto;
+    padding: 0.3em 0.7em;
+    border-radius: 0.2857rem;
+    font-size: 0.8rem;
+    font-weight: bold;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--label-text);
+  }
+  .influences span:not(.ra) { background: var(--label); }
+
+  .ontology { padding: 0.5rem; }
+  .ontology circle { fill: var(--circle); stroke: var(--circle-edge); }
+  .ontology text { fill: var(--circle-text); font-size: 14px; text-anchor: middle; }
+
+  @media screen and (prefers-color-scheme: dark) {
+    .thumb {
+      --line: rgba(255, 255, 255, 0.26);
+      --dot: #a8a8a8;
+      --me: #74b4f0;
+      --line-a: #d8d8d8;
+      --line-f: #8080ff;
+      --bar: #5b9bd5;
+      --circle: #5c4813;
+      --circle-edge: #b98a1c;
+      --circle-text: #fdeebc;
+    }
+    /* pastel labels, toned down */
+    .influences span { filter: brightness(0.78); color: rgba(0, 0, 0, 0.8); }
+  }
+</style>

@@ -1,11 +1,110 @@
 ---
+// Everything is prerendered; src/scripts/influences.ts adds the legend filter
+// and the author sidebar. (Was a React island, ~58 KB gzipped, plus the whole
+// author list a second time as island props.)
+// The list has thousands of entries, so their markup is kept minimal: ids
+// and tooltips are derived in the script, styles are in the block below.
+import 'semantic-ui-css/components/checkbox.min.css'
+import 'semantic-ui-css/components/label.min.css'
+import 'semantic-ui-css/components/segment.min.css'
+import 'semantic-ui-css/components/sidebar.min.css'
+import '../../css/fields.css'
 import '../../components/influencer.css'
 
 import Layout from '../../layouts/Layout.astro'
-import Influences from '../../components/islands/Influences.jsx'
+import Icon from '../../components/Icon.jsx'
+import { publications } from '../../data/build-data'
 import { influencer, researchAreas } from '../../views/research/influences-data'
+
+const ME = 'Jonas Oppenlaender'
+
+// my co-authors are underlined in the list
+const coauthors = new Set(
+  publications.flatMap(pub => pub.author ?? []).map(a =>
+    [a.given, a['dropping-particle'], a.family].filter(Boolean).join(' ').toLowerCase()
+  )
+)
+
+const authors = influencer.filter(a => a.name !== ME)
+// colours are in fields.css (ml/ai is .ra.ml.ai there, i.e. two classes)
+const colorClass = area => area ? 'ra ' + area.replace(' ', '_').replace('/', ' ') : 'black'
 ---
 
 <Layout title="Research Influences – Jonas Oppenlaender">
-  <Influences client:load influencer={influencer} researchAreas={researchAreas} />
+  <div class="ui container">
+    <h2 style="float:left; display:inline-block">Research Influences</h2>
+    <button id="reset-filter" type="button" class="mini ui grey basic button" style="float:right" hidden>
+      <Icon name="window close" /> Reset Filter
+    </button>
+
+    <div class="influences-legend" id="influences-legend">
+      {researchAreas.map(({ area, count }) => (
+        // authors without an area are counted as "undefined"
+        <span class={`ui label ${colorClass(area)}`} data-a={area === 'undefined' ? '' : area}>{area} ({count})</span>
+      ))}
+    </div>
+
+    <div class="clear" id="authors">
+      {authors.map(a => <a class={`ui label ${colorClass(a.area)}`} data-a={a.area ?? ''}>{coauthors.has(a.name.toLowerCase()) ? <u>{a.name}</u> : a.name}<div class="detail">{a.num} | {Number(a.recency.toFixed(2))}</div></a>)}
+      <div style="clear:both"></div>
+    </div>
+  </div>
+
+  {/* filled in by the script when an author is selected */}
+  <div class="ui right wide sidebar" id="author-sidebar">
+    <h2 class="ui header" style="margin-top:1rem" data-f="name"></h2>
+    <div class="ui segment wrapperBox" data-f="areabox">
+      <div title="(via ChatGPT)" style="text-align:center; cursor:help">Research area: <strong data-f="area"></strong></div>
+    </div>
+    <div style="text-align:center" data-f="orcid"></div>
+    <div style="text-align:center" data-f="affiliations"></div>
+    <div class="ui segment wrapperBox">
+      <button type="button" class="icon-button" id="close-sidebar" aria-label="Close sidebar" title="Close sidebar" style="float:right"><Icon name="close" /></button>
+      <div class="ui toggle checkbox">
+        <input type="checkbox" id="show-coauthors" />
+        <label for="show-coauthors">Show co-authors</label>
+      </div>
+    </div>
+    <div class="ui segment wrapperBox">
+      <h4>Keywords</h4>
+      <div data-f="keywords"></div>
+      <div style="clear:both"></div>
+    </div>
+    <div class="ui segment wrapperBox">
+      <h4>Publications</h4>
+      <div style="text-align:center; cursor:default" title="Ratio" data-f="ratio"></div>
+      <ol style="margin-left:0; padding-left:0" data-f="docs"></ol>
+    </div>
+  </div>
 </Layout>
+
+<script>
+  import '../../scripts/influences.ts'
+</script>
+
+{/* global: scoping would add an attribute to every author */}
+<style is:global>
+  #reset-filter[hidden] { display: none; }
+  #influences-legend > .label {
+    margin-right: 1em;
+    margin-bottom: .5em;
+    border: 1px solid white;
+    font-weight: inherit;
+    cursor: pointer;
+  }
+  #influences-legend > .label.selected { border-color: black; font-weight: bold; }
+  #authors > .label {
+    float: left;
+    margin: 0 1em 0.5em 0;
+    cursor: pointer;
+  }
+  #author-sidebar { background: var(--bg, white); }
+  /* !important: so is Semantic's colour for checked toggles */
+  #author-sidebar .checkbox label { color: var(--text, rgba(0, 0, 0, .87)) !important; }
+  #author-sidebar [data-f='keywords'] > .label {
+    float: left;
+    margin-right: 1em;
+    margin-bottom: 0.5em;
+    cursor: pointer;
+  }
+</style>

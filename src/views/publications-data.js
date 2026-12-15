@@ -156,6 +156,7 @@ function citedEntry(c) {
 const CITATION_GROUPS = [
   {min: 500, label: '500+ citations'},
   {min: 100, label: '100+ citations'},
+  {min: 30, label: '30+ citations'},
   {min: 10, label: '10+ citations'},
   {min: 0, label: 'Fewer than 10 citations'},
 ]

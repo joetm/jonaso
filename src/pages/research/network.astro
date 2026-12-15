@@ -1,11 +1,40 @@
 ---
+// The graph is computed at build (network-data.js) and drawn on a canvas by
+// src/scripts/network.ts. (Was a React island around react-force-graph-2d.)
 import 'semantic-ui-css/components/dropdown.min.css'
 
 import Layout from '../../layouts/Layout.astro'
-import CollabNetwork from '../../components/islands/CollabNetwork.jsx'
 import { nodes, edges } from '../../views/research/network-data'
+
+// "<" escaped, so that no name can close the script element
+const data = JSON.stringify({ nodes, edges }).replace(/</g, '\\u003c')
 ---
 
 <Layout title="Collaboration Network – Jonas Oppenlaender">
-  <CollabNetwork client:only="react" nodes={nodes} edges={edges} />
+  <div class="ui container">
+    <h2 style="float:left; display:inline-block">Collaboration Network</h2>
+    <div style="float:right">
+      <label for="mincollabs"># publications: </label>
+      <select id="mincollabs" class="ui inline compact selection dropdown">
+        {[1, 2, 3, 4, 5].map(n => <option value={n}>{n}</option>)}
+      </select>
+    </div>
+    <div style="clear:both"></div>
+    <div id="network"></div>
+  </div>
+  <script is:inline type="application/json" id="network-data" set:html={data} />
 </Layout>
+
+<script>
+  import '../../scripts/network.ts'
+</script>
+
+<style>
+  #network {
+    box-sizing: content-box;
+    height: 42.86rem; /* 600px at the 14px base font size */
+    overflow: hidden;
+    border: 1px solid var(--border, #e0e0e0);
+    background: var(--surface, #fafafa);
+  }
+</style>

@@ -12,7 +12,8 @@ const active = currentPath.replace(/\//g, '').toLowerCase() || 'home'
 const items = [
   { label: 'Home', href: '/', isActive: active === 'home' },
   { label: 'Publications', href: '/publications', isActive: active === 'publications' },
-  { label: 'Interests', href: '/research/interests', isActive: active === 'research' || active === 'researchinterests' },
+  // every page under /research except the projects, which have their own item
+  { label: 'Research', href: '/research', isActive: active.startsWith('research') && active !== 'researchprojects' },
   { label: 'Projects', href: '/research/projects', isActive: active === 'researchprojects' },
   { label: 'Art', href: '/art', isActive: active.startsWith('art') },
   { label: 'WebDev Portfolio', href: 'https://komasurfer.com/portfolio/', external: true, isActive: false },

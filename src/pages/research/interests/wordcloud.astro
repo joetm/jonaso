@@ -1,21 +1,55 @@
 ---
-import 'semantic-ui-css/components/button.min.css'
-
+// Word cloud rendered to static SVG at build time: no JS on this page.
+// (Was react-tag-cloud as a client:only island, ~74 KB gzipped.)
+// Two layouts, one for phones; CSS shows the one that fits.
 import Layout from '../../../layouts/Layout.astro'
-import KeywordCloud from '../../../components/cloud.jsx'
+import InterestViews from '../../../components/InterestViews.astro'
+import { layoutCloud } from '../../../components/charts/wordcloud.js'
+import keywords from '../../../keyword-cloud-priority.json'
+
+const words = keywords
+  .filter(k => k.value > 15)
+  .map(k => ({ text: k.text, size: k.value / 4 + 2 }))
+
+const clouds = [
+  { cls: 'wide', ...layoutCloud(words, { width: 1100, aspect: 2.2 }) },
+  { cls: 'narrow', ...layoutCloud(words, { width: 360, aspect: 0.6 }) },
+]
+const r = n => Math.round(n * 10) / 10
 ---
 
 <Layout title="Research Interests (Cloud) – Jonas Oppenlaender">
   <div class="ui container">
     <div class="ui segment" style="clear: both; border: 0; box-shadow: 0px 0px 0px #ffffff;">
       <h2 style="float: left; display: inline-block; margin-right: 1rem;">Research Interests</h2>
-      <div class="ui mini buttons">
-        <a href="/research/interests"><button class="ui button" tabindex="-1">Bar</button></a>
-        <div class="or"></div>
-        <button class="ui active button" disabled>Cloud</button>
-      </div>
+      <InterestViews current="Cloud" />
     </div>
-    {/* react-tag-cloud measures the DOM, so client-only */}
-    <KeywordCloud client:only="react" />
+    {clouds.map(c => (
+      <svg class={`wordcloud ${c.cls}`} viewBox={[c.x, c.y, c.width, c.height].map(r).join(' ')}>
+        {/* textLength: keeps the layout intact in fonts wider than Arial */}
+        {c.words.map(w => (
+          <text x={r(w.x)} y={r(w.y)} font-size={r(w.size)} textLength={r(w.w)} lengthAdjust="spacingAndGlyphs">{w.text}</text>
+        ))}
+      </svg>
+    ))}
   </div>
 </Layout>
+
+<style>
+  .wordcloud {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible; /* italics lean slightly out of their box */
+    margin: 1rem auto 2rem;
+    fill: currentColor;
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: bold;
+    font-style: italic;
+  }
+  .narrow { display: none; }
+  @media (max-width: 600px) {
+    .wide { display: none; }
+    .narrow { display: block; }
+  }
+</style>

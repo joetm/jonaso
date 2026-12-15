@@ -2,12 +2,15 @@
 // computed client-side on /research/network).
 import { publications } from "../../data/build-data"
 
+// people who appear under several names in the bibliography
+const ALIASES = {
+  'Jonas Oppenländer': 'Jonas Oppenlaender',
+  'Johanna Maria Silvennoinen': 'Johanna Silvennoinen',
+}
+
 function buildAuthorname(a) {
-  let authorname = a.given + ' ' + (a['dropping-particle'] ? a['dropping-particle'] + ' ' : '') + a.family
-  if (authorname === 'Jonas Oppenländer') {
-    authorname = 'Jonas Oppenlaender'
-  }
-  return authorname
+  const authorname = a.given + ' ' + (a['dropping-particle'] ? a['dropping-particle'] + ' ' : '') + a.family
+  return ALIASES[authorname] ?? authorname
 }
 
 const uniquenodes = {}
@@ -29,8 +32,9 @@ publications.forEach(pub => {
       if (authorname !== _self) { // skip self
         pub.author.forEach(a2 => {
           let authorname2 = buildAuthorname(a2)
-          //skip self
-          if (authorname2 !== authorname) {
+          // skip self-links, and count each pair of co-authors once (links to
+          // me are only added from the co-author's side)
+          if (authorname2 !== authorname && (authorname2 === _self || authorname < authorname2)) {
             if (!uniqueedges[authorname + '-' + authorname2]) {
               uniqueedges[authorname + '-' + authorname2] = { source: authorname, target: authorname2, val: 1 }
             } else {
