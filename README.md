@@ -1,6 +1,6 @@
 # academic website
 
-Built with [Gatsby](https://www.gatsbyjs.org/)
+Built with [Astro](https://astro.build/)
 
 ## Running in development
 
