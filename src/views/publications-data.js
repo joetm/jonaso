@@ -190,9 +190,23 @@ export const graphdata = (() => {
 })()
 
 // Homepage "Selected publications": bib keys in src/data/selected-publications.json,
-// shown in that order. A key that no longer matches fails the build.
+// shown in that order as thumbnail cards (static/img/thumbs/, see
+// scripts/pre-build/extract_thumbs.py) with title, venue/year and award only.
+// A key that no longer matches a bib entry fails the build; a missing
+// thumbnail falls back to a text-only card.
+const thumbGlob = import.meta.glob("../../static/img/thumbs/manifest.json", { eager: true, import: "default" })
+const thumbByKey = new Map((Object.values(thumbGlob)[0] || []).map(t => [t.id, t]))
+const AWARD_NOTE = /^(Honou?rable mention|Best .*?(?:paper|award)).*$/i
+
 export const selectedPublications = selectedKeys.map(key => {
-  const raw = refsRaw.find(r => r.includes(`publications_bib.html#${key}"`))
-  if (!raw) throw new Error(`selected-publications.json: no publication with bib key "${key}"`)
-  return {key, __html: emphasize(decorate(raw))}
+  const entry = bibtexEntries.get(key)
+  if (!entry) throw new Error(`selected-publications.json: no publication with bib key "${key}"`)
+  const f = entry.fields
+  const venue = f.series || f.journal || (f.archiveprefix === 'arXiv' ? 'arXiv' : 'Preprint')
+  // a series like "CHI '26" already carries the year
+  const meta = /'\d\d\b/.test(venue) ? venue : `${venue} ${f.year || ''}`.trim()
+  const award = f.note && AWARD_NOTE.test(f.note) ? titleCase(f.note.replace(/\.$/, '')) : null
+  const href = (entry.doi && `https://doi.org/${entry.doi}`) || f.url || f.pdf || '/publications/'
+  const t = thumbByKey.get(key)
+  return {key, title: f.title, meta, award, href, thumb: t ? `/img/thumbs/${t.file}` : null}
 })

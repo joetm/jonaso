@@ -101,7 +101,8 @@ function toBibtex({ type, key, fields }) {
   return `@${type}{${key},\n${lines.join(',\n')}\n}\n`
 }
 
-// key -> { key, slug, href, bibtex, doi }
+// key -> { key, slug, href, bibtex, doi, fields }
+// fields: every field (private ones included) as plain text, by lower-case name
 export const bibEntries = (() => {
   const map = new Map()
   const slugs = new Map()
@@ -113,7 +114,8 @@ export const bibEntries = (() => {
     slugs.set(slug, entry.key)
     const doiField = entry.fields.find(f => f.name === 'doi')
     const doi = doiField ? unwrap(doiField.value).replace(/^https?:\/\/(dx\.)?doi\.org\//i, '') : null
-    map.set(entry.key, { key: entry.key, slug, href: `/bib/${slug}.bib`, bibtex: toBibtex(entry), doi })
+    const fields = Object.fromEntries(entry.fields.map(f => [f.name, tidy(unwrap(f.value)).replace(/[{}]/g, '')]))
+    map.set(entry.key, { key: entry.key, slug, href: `/bib/${slug}.bib`, bibtex: toBibtex(entry), doi, fields })
   }
   return map
 })()

@@ -71,19 +71,6 @@ export default function Home() {
               </p>
 
               <h3 style={{textAlign:'left'}}>
-                Selected Publications
-              </h3>
-              <ul className="selected-pubs">
-                {selectedPublications.map(p => (
-                  <li key={p.key} dangerouslySetInnerHTML={{__html: p.__html}}></li>
-                ))}
-              </ul>
-              <p>
-                <Icon name="arrow right" />
-                <a href="/publications/">All publications</a>
-              </p>
-
-              <h3 style={{textAlign:'left'}}>
                 News
               </h3>
               <ul>
@@ -119,8 +106,33 @@ export default function Home() {
 
               {/*
               Japanese name: 高地 (Takachi)
-              Chinese name: 高民 (gāomín)
+              Chinese name: 高民 (Gāomín)
               */}
+
+              <h3 style={{textAlign:'left'}}>
+                Selected Publications
+              </h3>
+              <ul className="selected-pubs">
+                {selectedPublications.map(p => (
+                  <li key={p.key}>
+                    <a href={p.href} className="sp-card">
+                      {p.thumb && (
+                        <img className="sp-thumb" src={p.thumb} width="266" height="168"
+                          loading="lazy" decoding="async" alt="" />
+                      )}
+                      <span className="sp-title">{p.title}</span>
+                    </a>
+                    <span className="sp-meta">
+                      {p.meta}
+                      {p.award && <> <span className="pub-award" title={p.award}><span aria-hidden="true">🏆</span> {p.award}</span></>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p>
+                <Icon name="arrow right" />
+                <a href="/publications/">All publications</a>
+              </p>
 
             </div>
           </div>

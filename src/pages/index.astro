@@ -26,6 +26,35 @@ import Home from '../views/index.jsx'
     .home-grid { flex-direction: column-reverse; }
     .home-main, .home-side { width: auto; box-shadow: none; }
   }
+  /* Selected publications: 2x2 thumbnail cards, title + venue/year + award */
+  .selected-pubs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .selected-pubs > li { display: flex; flex-direction: column; gap: 0.3rem; }
+  .sp-card { display: flex; flex-direction: column; gap: 0.4rem; color: inherit; text-decoration: none; }
+  /* same box as /publications (133:84); contain, not cover, because at this
+     size very wide or tall figures would be cropped and upscaled */
+  .sp-thumb {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 133 / 84;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid var(--border, rgba(34, 36, 38, 0.15));
+    border-radius: 0.25rem;
+    transition: border-color 0.15s;
+  }
+  .sp-title { font-weight: bold; line-height: 1.3; font-size: 0.95em; color: var(--link, #4183c4); }
+  .sp-card:hover .sp-title { text-decoration: underline; }
+  .sp-card:hover .sp-thumb { border-color: var(--link, #4183c4); }
+  .sp-meta { font-size: 0.85em; color: var(--muted, #666666); }
+  .sp-meta .pub-award { font-size: 0.95em; }
   .home-divider {
     height: 0;
     margin: 1rem 0;
@@ -35,8 +64,6 @@ import Home from '../views/index.jsx'
 </style>
 
 <script>
-  // copy-BibTeX buttons in the selected publications
-  import '../scripts/bib-copy.ts'
 
   // pronunciation audio for the button in views/index.jsx (vanilla, no island):
   // shows the "volume up" icon while playing
