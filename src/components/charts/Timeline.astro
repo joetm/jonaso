@@ -1,0 +1,140 @@
+---
+// Long-term interests: one line per topic, drawn at build time. The svg is
+// stretched over the plot (strokes keep their width), axis labels are HTML.
+// src/scripts/interests.ts highlights a line on hover.
+//
+// Props
+//   data:   [{ t, a, b, ... }]  t = unix time, missing values leave a gap
+//   legend: { a: 'NLP', ... }
+import { niceTicks } from './ticks.js'
+
+const { data, legend } = Astro.props
+
+const STYLES = {
+  a: { color: 'var(--series-black)', width: 3 },
+  b: { color: '#009E73', width: 3 },
+  c: { color: '#56B4E9', width: 3 },
+  d: { color: '#F0E442', width: 2 },
+  e: { color: '#EB008C', width: 2 },
+  f: { color: '#1010FF', width: 2 },
+  g: { color: '#D55E00', width: 2, dash: 1 },
+  h: { color: '#eb008c', width: 1, dash: 1 },
+}
+const X_STEP = 30e6 // seconds, about a year
+
+const keys = Object.keys(legend)
+const t0 = data[0].t
+const t1 = data[data.length - 1].t
+const max = Math.max(1, ...data.flatMap(o => keys.map(k => Number(o[k]) || 0)))
+const round = n => Math.round(n * 100) / 100
+const x = t => round((t - t0) / (t1 - t0) * 100)
+const y = v => round(100 - v / max * 100)
+
+function path(key) {
+  let d = ''
+  let pen = 'M'
+  for (const o of data) {
+    if (o[key] == null) { pen = 'M'; continue }
+    d += `${pen}${x(o.t)} ${y(o[key])}`
+    pen = 'L'
+  }
+  return d
+}
+
+// regular ticks, then the end of the axis in place of any tick close to it
+function withEnd(ticks, end, step) {
+  return [...ticks.filter(t => t < end - step / 2), end]
+}
+const yRegular = niceTicks(max)
+const yTicks = withEnd(yRegular, max, yRegular[1])
+const xTicks = withEnd(Array.from({ length: Math.ceil((t1 - t0) / X_STEP) }, (_, i) => t0 + i * X_STEP), t1, X_STEP)
+
+function formatDate(t) {
+  const d = new Date(t * 1000)
+  return `${d.getFullYear()}-${d.getMonth() + 1}`
+}
+---
+
+<figure class="timeline" id="timeline">
+  <div class="tl-plot">
+    {yTicks.map(v => (
+      <div class="tl-ygrid" style={`top: ${y(v)}%`} aria-hidden="true"><span>{v}</span></div>
+    ))}
+    {/* tl-minor: no room for it on small screens */}
+    {xTicks.map((t, i) => (
+      <div class:list={['tl-xgrid', { 'tl-minor': t !== t1 && (i % 2 || x(t) > 75), 'tl-end': t === t1 }]} style={`left: ${x(t)}%`} aria-hidden="true"><span>{formatDate(t)}</span></div>
+    ))}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Documents read per month on ${keys.map(k => legend[k]).join('; ')}`}>
+      <g>
+        {keys.map(k => (
+          <path data-key={k} d={path(k)} stroke-width={STYLES[k]?.width ?? 1} stroke-dasharray={STYLES[k]?.dash} style={`stroke: ${STYLES[k]?.color ?? 'gray'}`} />
+        ))}
+      </g>
+    </svg>
+  </div>
+  <figcaption>
+    {keys.map(k => (
+      <span class="tl-item" data-key={k} data-name={legend[k]} style={`color: ${STYLES[k]?.color ?? 'gray'}`}>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M0 16h10.67a5.33 5.33 0 1 1 10.66 0H32M21.33 16a5.33 5.33 0 1 1-10.66 0" /></svg>
+        {legend[k]}
+      </span>
+    ))}
+  </figcaption>
+</figure>
+
+<style>
+  .timeline {
+    --series-black: #101010;
+    --axis: var(--chart-axis, #666);
+    --grid: var(--chart-grid, #ccc);
+    display: flex;
+    flex-direction: column;
+    height: 25rem; /* 350px at the 14px base font size */
+    margin: 1rem 0 2rem;
+    container-type: inline-size;
+  }
+  .tl-plot {
+    position: relative;
+    flex: 1;
+    margin: 5px 5px 2.2rem 65px;
+    border: solid var(--axis);
+    border-width: 0 0 1px 1px;
+  }
+  .tl-plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .tl-plot path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    pointer-events: stroke;
+  }
+  .tl-plot path.highlighted { stroke-width: 5; }
+  /* the lines grow from the bottom */
+  .tl-plot g {
+    transform-origin: 0 100px;
+    animation: tl-grow 1s cubic-bezier(0.215, 0.61, 0.355, 1);
+  }
+  @keyframes tl-grow { from { transform: scaleY(0); } }
+  @media (prefers-reduced-motion: reduce) { .tl-plot g { animation: none; } }
+
+  .tl-ygrid, .tl-xgrid { position: absolute; color: var(--axis); line-height: 1; }
+  .tl-ygrid { left: 0; right: 0; border-top: 1px dashed var(--grid); }
+  .tl-xgrid { top: 0; bottom: 0; border-left: 1px dashed var(--grid); }
+  .tl-ygrid span { position: absolute; right: calc(100% + 8px); top: -0.5em; }
+  .tl-xgrid span { position: absolute; top: calc(100% + 8px); left: 0; transform: translateX(-50%); white-space: nowrap; }
+  /* the last date would stick out of the page */
+  .tl-end span { left: auto; right: -4px; transform: none; }
+
+  figcaption { text-align: center; line-height: 1.43; }
+  .tl-item { display: inline-block; margin-right: 10px; cursor: default; }
+  .tl-item.highlighted { font-weight: bold; }
+  .tl-item svg { width: 14px; height: 14px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 4; }
+
+  @container (max-width: 700px) { .tl-minor { display: none; } }
+  @media (prefers-color-scheme: dark) { .timeline { --series-black: #d8d8d8; } }
+</style>

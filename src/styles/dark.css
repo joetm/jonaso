@@ -128,21 +128,6 @@
   :root .ui.statistics .statistic > .label { color: var(--text); }
   :root .ui.progress { background: var(--surface-2); }
 
-  /* charts that are still client-side islands (recharts SVG) */
-  :root .recharts-cartesian-axis-tick-value { fill: var(--chart-axis); }
-  :root .recharts-cartesian-grid line { stroke: var(--chart-grid); }
-  :root .recharts-cartesian-axis-line,
-  :root .recharts-cartesian-axis-tick-line { stroke: var(--chart-axis); }
-  :root .recharts-default-tooltip {
-    background-color: var(--surface) !important;
-    border-color: var(--border) !important;
-  }
-  /* the timeline's near-black series (#101010) -> light grey */
-  :root .recharts-wrapper [stroke="#101010"] { stroke: #d8d8d8; }
-  :root .recharts-wrapper [fill="#101010"] { fill: #d8d8d8; }
-  :root .recharts-legend-item-text[style*="rgb(16, 16, 16)"],
-  :root .recharts-legend-item-text[style*="#101010"] { color: #d8d8d8 !important; }
-
   /* images with white backgrounds sit a little softer on dark */
   :root img:not([src$=".webp"]) { filter: brightness(0.92); }
 }

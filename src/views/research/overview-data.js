@@ -1,6 +1,6 @@
 // Shapes for the thumbnails on /research, computed at build time from the same
 // data as the pages they link to. Colours are set in research.astro.
-import { forceCollide, forceLink, forceManyBody, forceSimulation } from 'd3-force-3d' // comes with force-graph
+import { forceCollide, forceLink, forceManyBody, forceSimulation } from 'd3-force-3d'
 import { labelForce } from '../../scripts/labelForce.js'
 import timeline from '../../../reading_list/topkeyword-timeline.json'
 import keywords from '../../../reading_list/keywords.json'

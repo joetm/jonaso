@@ -1,0 +1,121 @@
+---
+// Keywords as horizontal bars. The top level is drawn at build time;
+// src/scripts/interests.ts loads the level below when a bar is clicked.
+//
+// Props
+//   keywords: [{ id, name, num }]
+import 'semantic-ui-css/components/button.min.css'
+import Icon from '../Icon.jsx'
+import { niceTicks } from './ticks.js'
+
+const { keywords } = Astro.props
+const ticks = niceTicks(Math.max(1, ...keywords.map(k => k.num)))
+const top = ticks[ticks.length - 1]
+---
+
+<div class="ui container keywords" id="keywords">
+  <div class="kw-nav" hidden>
+    <span class="kw-path"></span>
+    <button type="button" class="icon-button" title="Back" aria-label="Back"><Icon name="arrow left" className="circular" /></button>
+  </div>
+  <div class="kw-chart">
+    <div class="kw-grid" aria-hidden="true">
+      {ticks.map(t => <div style={`left: ${t / top * 100}%`}><span>{t}</span></div>)}
+    </div>
+    <div class="kw-rows">
+      {keywords.map(k => (
+        <div class="kw-row">
+          <span class="kw-name">{k.name}</span>
+          <span class="kw-track">
+            <button type="button" class="kw-bar" data-id={k.id} aria-label={`${k.name}: ${k.num}`} style={`width: ${+(k.num / top * 100).toFixed(3)}%`}><span>{k.num}</span></button>
+          </span>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .keywords {
+    --axis: var(--chart-axis, #666);
+    --grid: var(--chart-grid, #ccc);
+    --names: calc(19.643rem + 5px); /* 275px at the 14px base font size */
+    container-type: inline-size;
+  }
+  .kw-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 2em;
+    margin-bottom: 0.5em;
+    padding-left: var(--names);
+  }
+  .kw-nav[hidden] { display: flex; visibility: hidden; } /* keeps its space */
+
+  .kw-chart { position: relative; padding: 5px 5px 30px 0; }
+  .kw-grid {
+    position: absolute;
+    inset: 5px 5px 30px var(--names);
+    border: solid var(--axis);
+    border-width: 0 0 1px 1px;
+  }
+  .kw-grid::before { content: ''; position: absolute; inset: 0 0 auto; border-top: 1px dashed var(--grid); }
+  .kw-grid div { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--grid); }
+  .kw-grid span {
+    position: absolute;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+    color: var(--axis);
+    line-height: 1;
+  }
+  .kw-grid div:last-child span { right: -4px; transform: none; }
+
+  .kw-row { position: relative; display: flex; align-items: center; height: 2.714rem; }
+  .kw-name {
+    flex: none;
+    width: var(--names);
+    padding-right: 8px;
+    text-align: right;
+    font-size: 0.9rem;
+    line-height: 1;
+    color: var(--axis);
+  }
+  .kw-track {
+    flex: 1;
+    height: 78%;
+    background: linear-gradient(90deg, var(--grid) 50%, transparent 0) 0 50% / 6px 1px repeat-x;
+  }
+  .kw-bar {
+    position: relative;
+    display: block;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: #eb008c;
+    font: inherit;
+    cursor: pointer;
+    container-type: inline-size;
+    animation: kw-grow 1.5s ease;
+  }
+  .zoomed .kw-bar { background: #ff86a6; }
+  .kw-bar:disabled { cursor: default; }
+  .kw-bar:enabled:hover, .kw-bar:focus-visible, .kw-bar.highlighted { background: #6b003f; }
+  .kw-bar span {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.8rem;
+    line-height: 1;
+    color: #fff;
+  }
+  /* bar too short for its number: put it next to the bar */
+  @container (max-width: 2.6rem) {
+    .kw-bar span { right: auto; left: calc(100% + 5px); color: var(--axis); }
+  }
+  @container (max-width: 700px) {
+    .kw-grid div:not(:first-child, :last-child) span { display: none; }
+  }
+  @keyframes kw-grow { from { width: 0; } }
+  @media (prefers-reduced-motion: reduce) { .kw-bar { animation: none; } }
+</style>

@@ -1,17 +1,16 @@
 ---
-import 'semantic-ui-css/components/button.min.css'
-
 import Layout from '../../layouts/Layout.astro'
 import InterestViews from '../../components/InterestViews.astro'
-import LTInterests from '../../components/islands/LTInterests.jsx'
-import Keywords, { CUTOFF } from '../../components/islands/Keywords.jsx'
+import Timeline from '../../components/charts/Timeline.astro'
+import KeywordBars from '../../components/charts/KeywordBars.astro'
 
 import timeline from '../../../reading_list/topkeyword-timeline.json'
 import keywordsRaw from '../../../reading_list/keywords.json'
 
-// start date filtering (2017-01-01); was done after a client-side fetch
-const graphdata = { ...timeline, data: timeline.data.filter((o) => o.t > 1483221600) }
-// level-1 keywords, prefiltered at build time
+const CUTOFF = 19 // hide keywords with this many documents or fewer
+
+// from 2017-01-01
+const data = timeline.data.filter((o) => o.t > 1483221600)
 const keywords = keywordsRaw.filter((kw) => kw.num > CUTOFF)
 ---
 
@@ -26,7 +25,11 @@ const keywords = keywordsRaw.filter((kw) => kw.num > CUTOFF)
         &rarr; View my <a href="/research/ontology/">research ontology</a>.
       </p>
     </div>
-    <LTInterests client:visible graphdata={graphdata} />
-    <Keywords client:visible initial={keywords} />
+    <Timeline data={data} legend={timeline.legend} />
+    <KeywordBars keywords={keywords} />
   </div>
 </Layout>
+
+<script>
+  import '../../scripts/interests.ts'
+</script>
